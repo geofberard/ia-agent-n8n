@@ -1,93 +1,157 @@
 # lf-agent-n8n
 
+> ⚠️ Si vous trouvez `n8n` intéressant, n'hésitez pas à le remonter pour qu'on pérennise son usage chez LF.
 
+## 🛠️ Setup
 
-## Getting started
+### 1. Lancer n8n en local
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://gitlab.com/devteam-lf/sandbox/agent-boilerplate/lf-agent-n8n.git
-git branch -M main
-git push -uf origin main
+Ce projet permet de démarrer un conteneur `Docker` avec le script présent à la racine du projet : 
+```bash
+./start.sh
 ```
 
-## Integrate with your tools
+Ce script :
+- Lance un conteneur Docker avec n8n en mode local
+- Monte plusieurs volumes
+    - pour la utiliser des fichiers locaux dans les workflows (`workflow_data`)
+    - pour la persistance des workflows (`n8n_data`)
+- Expose l’interface web sur le port **5678**
+- Ajoute les certificats Netskope
 
-- [ ] [Set up project integrations](https://gitlab.com/devteam-lf/sandbox/agent-boilerplate/lf-agent-n8n/-/settings/integrations)
+ℹ️ Une fois démarré, il est accessible sur l'url : http://localhost:5678
 
-## Collaborate with your team
+### 2. Configuration de l'utilisateur n8n
+Lors du premier lancement, n8n demandera de créer un compte administrateur. Ce compte est requis pour accéder à l’interface.
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+<img src="./docs/setup-owner-account.png" height="400px">
 
-## Test and Deploy
+Il sera possible de modifier les informations plus tard dans les paramètres de l'application.
 
-Use the built-in continuous integration in GitLab.
+## 🚀 Premier Wokflow : "Lire un fichier local et notifier sur Slack"
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+### TL; DR;
+Voila une vidéo de la configuration se trouve <a href="docs/workflow-creation.mov">ici</a>
 
-***
 
-# Editing this README
+### 🧩 Objectif
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+Créer un premier workflow automatisé dans n8n qui :
+- Lit un fichier CSV des destinataires et des messages
+- Envoie le message au destinataire sur slack
 
-## Suggestions for a good README
+### 1. Création d'un nouveau workflow
+Cliquer sur le bouton `Create Workflow` 
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+### 2. Déclencher le workflow manuellement
+Cliquer sur le bouton `Add first step...` puis `Trigger manually`. Aucune configuration n'est nécéssaire, cela permettra de lancer le workflow en cliquant sur un bouton.
 
-## Name
-Choose a self-explaining name for your project.
+> ✅ **Vérification** : 
+> 1. Cliquer sur le bouton `Execute workflow`
+> 2. Une notification `Executed successfully` apparait
+> 3. Le nœud Manual Trigger devenir vert
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+### 3. Lire un fichier CSV local
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+Ajouter un nœud `Read File(s) From Disk` en précisant 
+- File Path : `/data/files/messages.csv` (que vous pourrez compléter).
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+> ✅ **Vérification** : 
+> 1. Cliquer sur le bouton `Execute workflow`
+> 2. Une notification `Executed successfully` apparait
+> 3. En cliquand sur le noeux on voit dans le champ output les informations sur le fichier.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+### 4. Convertir le contenu du CSV en JSON
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Ajouter le nœud `Extract From File` avec l'opération `Extract From File`
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+> ✅ **Vérification** : 
+> 1. Cliquer sur le bouton `Execute workflow`
+> 2. Une notification `Executed successfully` apparait
+> 3. En cliquand sur le noeux on voit dans le champ output les information formatées en json.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+### 5. Utiliser ChatGPT pour reformuler le message
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+#### 🔧 Prérequis
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+🔐 Clé API OpenAI
+1. Se logger à l'interface d'Open AI (https://auth.openai.com/log-in), mettre l'addresse email lf et cliquer sur `Continuer`
+2. Aller sur https://platform.openai.com/settings/organization/api-keys
+3. Générer une clé API sur le projet lesfurets
+4. Dans n8n :
+    - Sauvegarder le workflow en cours
+    - Retourner dans Overview
+    - Aller dans Credentials > New credential
+    - Choisir `OpenAI API`
+    - Coller la clé API dans le champ API Key
+    - Enregistrer
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+### Dans le workflow
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+Ajouter un nœud `OpenAI` > `Message a model` et le configurer :
+- Choisir votre Credential OpenAI
+- Resource : `Text`
+- Model : `GPT-4O`
+- Prompt : `Réécris ce message dans un ton {{ $json["style"] }} en t'exprimant uniquement en {{ $json["language"] }} : "{{ $json["message"] }}`
+- Temperature : 0.7 (optionnel, mais donne plus de variété)
 
-## License
-For open source projects, say how it is licensed.
+> ✅ **Vérification** : 
+> 1. Cliquer sur le bouton `Execute workflow`
+> 2. Une notification `Executed successfully` apparait
+> 3. En cliquand sur le noeux on voit le retour de ChatGPT.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+### 6. Envoyer le message sur Slack
+
+#### 🔧 Prérequis
+
+🔐 Récupérer le token d'un bot installé dans le slack lf
+
+TBD en attendant, demandez à gbe
+
+🔐 Pour créer votre propre bot
+
+1. Aller sur https://api.slack.com/apps
+2. Créer une nouvelle app → `From scratch`
+3. Donner un nom (ex. : n8n-bot) et sélectionner le Workspace `lesfurets`
+4. Aller dans OAuth & Permissions et ajouter les Bot Token Scopes suivants :
+    - chat:write (obligatoire pour envoyer des messages)
+    - users:read (optionnel pour convertir un nom en ID Slack)
+5. Aller dans `Install App` tout en haut de la page → `Request to Install`
+6. Attendre la validation manuelle par l'admin (#informations-helpdesk)
+7. Aller dans le menu `Features` > `OAuth & Permission`, le token est dans le champ `Bot User OAuth Token`
+
+Dans n8n
+    - Sauvegarder le workflow en cours
+    - Retourner dans Overview
+    - Aller dans Credentials > New credential
+    - Choisir `Slack API`
+    - Coller le token
+    - Enregistrer
+
+
+### Dans le workflow
+
+Ajouter un nœud `Slack` > `Send a message` et le configurer :
+- Choisir votre Credential Slack
+- Ressource : `Message`
+- Operation : `Send`
+- Send Message to : `User`
+- User : `From list` (et trouvez vous dans la liste)
+- Message Type : `Simple Text Message`
+- Message text : `{{ $json.message.content }}`
+> ✅ **Vérification** : 
+> 1. Cliquer sur le bouton `Execute workflow`
+> 2. Une notification Slack apparait
+
+🏁 Normalement tout est bon
+
+<img src="./docs/workflow.png" height="500px">
+
+## 🙋 Besoin d’aide ?
+
+En cas de difficulté ou pour toute question, il est possible de se rapprocher de Jean-Marie qui l'utilise régulièrement. La vidéo de sa démo semble expirée, mais il pourra surement vous aiguiller si vous avez du mal a démarrer. 
+
+Un grand merci à lui pour avoir mis à disposition la configuration Docker qui sert de base à ce projet 🫶
+
+
+
